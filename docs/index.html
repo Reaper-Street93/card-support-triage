@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card Support Triage · n8n workflow demo</title>
+<meta name="description" content="An n8n workflow that triages card-support tickets by risk, masks personal data and explains decline codes in plain English. Try it in your browser.">
+<style>
+  :root {
+    --ink: #17202a; --muted: #5b6672; --line: #dfe3e8; --bg: #f6f7f9; --card: #fff;
+    --p1: #b42318; --p1bg: #fdecea; --p2: #a15c07; --p2bg: #fef4e6; --p3: #1d4ed8; --p3bg: #eaf0fe;
+    --p4: #067647; --p4bg: #e7f6ee; --rv: #475467; --rvbg: #eef0f3; --mask: #6941c6; --maskbg: #f1ecfd;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  a { color: inherit; }
+  header, main, footer { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  header { padding-top: 36px; padding-bottom: 8px; }
+  h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .lede { color: var(--muted); max-width: 760px; margin: 0 0 14px; }
+  .links { display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; }
+  .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 18px 0 4px; font-size: 13px; color: var(--muted); }
+  .flow span.step { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; color: var(--ink); }
+  .grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 20px; margin-top: 18px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+  .chip { font: inherit; font-size: 13px; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+  .chip:hover, .chip[aria-pressed="true"] { border-color: var(--ink); }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+  input, select, textarea { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+  textarea { min-height: 96px; resize: vertical; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  button.go { margin-top: 16px; font: inherit; font-weight: 600; background: var(--ink); color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer; }
+  .stage { border-top: 1px solid var(--line); padding: 14px 0; }
+  .stage:first-of-type { border-top: 0; padding-top: 0; }
+  .stage h3 { font-size: 14px; margin: 0 0 6px; }
+  .stage h3 small { font-weight: 400; color: var(--muted); }
+  .redacted { background: var(--bg); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; word-break: break-word; }
+  .mask { background: var(--maskbg); color: var(--mask); border-radius: 4px; padding: 0 4px; font-weight: 600; font-size: 0.92em; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .badge { white-space: nowrap; font-weight: 700; font-size: 13px; border-radius: 6px; padding: 3px 9px; }
+  .q-security { color: var(--p1); background: var(--p1bg); } .q-urgent { color: var(--p2); background: var(--p2bg); }
+  .q-billing { color: var(--p3); background: var(--p3bg); } .q-general { color: var(--p4); background: var(--p4bg); }
+  .q-review { color: var(--rv); background: var(--rvbg); }
+  .meta { font-size: 13px; color: var(--muted); }
+  .reply { border-left: 3px solid var(--p4); background: var(--p4bg); padding: 10px 12px; border-radius: 0 8px 8px 0; }
+  .alert { border-left: 3px solid var(--p1); background: var(--p1bg); padding: 10px 12px; border-radius: 0 8px 8px 0; }
+  .alert ol { margin: 6px 0 8px 18px; padding: 0; }
+  .person { border-left: 3px solid var(--rv); background: var(--rvbg); padding: 10px 12px; border-radius: 0 8px 8px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
+  .summary { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  section.all { margin-top: 20px; }
+  .canvas img { width: 100%; border: 1px solid var(--line); border-radius: 8px; display: block; }
+  footer { color: var(--muted); font-size: 13px; padding-top: 24px; padding-bottom: 40px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Card Support Triage</h1>
+  <p class="lede">An n8n workflow that does the first pass on card-support tickets: it masks personal data first, sends anything that looks like fraud straight to a person, explains decline codes in plain English, and only replies automatically when it is sure. Based on four years on a card support desk at an FCA-regulated provider. This page runs the same JavaScript as the workflow's Code nodes, entirely in your browser.</p>
+  <div class="links">
+    <a href="https://github.com/Reaper-Street93/card-support-triage">Source on GitHub</a>
+    <a href="https://github.com/Reaper-Street93/card-support-triage/blob/main/workflow.json">Import the n8n workflow (workflow.json)</a>
+  </div>
+  <div class="flow" aria-label="Workflow steps">
+    <span class="step">Webhook: new ticket</span> → <span class="step">Redact personal data</span> → <span class="step">Triage and draft</span> → <span class="step">Route by queue (5 branches)</span>
+  </div>
+</header>
+
+<main>
+  <div class="grid">
+    <section class="card" aria-labelledby="in-h">
+      <h2 id="in-h">1. A ticket comes in</h2>
+      <div class="chips" id="chips" aria-label="Sample tickets"></div>
+      <form id="form">
+        <div class="row">
+          <div>
+            <label for="ctype">Customer</label>
+            <select id="ctype"><option value="personal">Personal</option><option value="business">Business</option></select>
+          </div>
+          <div>
+            <label for="code">Decline code (optional)</label>
+            <input id="code" inputmode="numeric" maxlength="2" placeholder="e.g. 51">
+          </div>
+        </div>
+        <label for="subject">Subject</label>
+        <input id="subject">
+        <label for="message">Message</label>
+        <textarea id="message"></textarea>
+        <p class="hint">Try adding a card number, email or phone number to see it masked. Made-up data only, please. Nothing leaves your browser.</p>
+        <button class="go" type="submit">Triage ticket</button>
+      </form>
+    </section>
+
+    <section class="card" aria-live="polite" aria-labelledby="out-h">
+      <h2 id="out-h">2. What the workflow does with it</h2>
+      <div id="result"></div>
+    </section>
+  </div>
+
+  <section class="card all" aria-labelledby="all-h">
+    <h2 id="all-h">All 12 sample tickets</h2>
+    <div class="summary" id="summary"></div>
+    <div style="overflow-x:auto"><table id="table"><thead><tr><th>Ticket</th><th>Message (after masking)</th><th>Queue</th><th>Why</th><th>Auto-reply?</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="card all canvas" id="canvas" hidden aria-labelledby="canvas-h">
+    <h2 id="canvas-h">The workflow in n8n</h2>
+    <img src="workflow.webp" alt="The Card Support Triage workflow in the n8n editor: two triggers feed Redact personal data, then Triage and draft, then a Switch node routing to five queue branches." onerror="this.closest('section').hidden=true" onload="this.closest('section').hidden=false">
+  </section>
+</main>
+
+<footer>
+  Built by <a href="https://github.com/Reaper-Street93">Sebastian Barclay</a>. Rules and sample tickets are a simplified, made-up version of real card-support work; no real customer data is used. Tested on n8n 2.50, with automated tests checking every sample routes correctly and no personal data leaks.
+</footer>
+
+<script src="triage.js"></script>
+<script>
+(function () {
+  const T = window.CardTriage;
+  const LABEL = { security: 'P1 · Security', urgent: 'P2 · Decline', billing: 'P3 · Billing', general: 'P4 · General', review: 'Human review' };
+  const $ = id => document.getElementById(id);
+  const el = (tag, attrs = {}, kids = []) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) k === 'text' ? (n.textContent = v) : n.setAttribute(k, v);
+    for (const c of [].concat(kids)) if (c) n.append(c);
+    return n;
+  };
+  // Show masked values as highlighted labels. Built with textContent, never innerHTML.
+  const withMasks = text => {
+    const frag = document.createDocumentFragment();
+    text.split(/(\[(?:CARD \*{4}\d{4}|IBAN|SORT CODE|EMAIL|PHONE|POSTCODE)\])/).forEach((part, i) =>
+      frag.append(i % 2 ? el('span', { class: 'mask', text: part }) : document.createTextNode(part)));
+    return frag;
+  };
+  const run = t => {
+    const s = T.redact(t.subject), m = T.redact(t.message);
+    const red = { ...t, subject: s.text, message: m.text, redacted: [...new Set([...s.redacted, ...m.redacted])] };
+    return T.triage(red);
+  };
+
+  function show(t) {
+    const r = run(t);
+    const out = $('result'); out.replaceChildren();
+    out.append(el('div', { class: 'stage' }, [
+      el('h3', {}, ['Redact personal data ', el('small', { text: r.redacted.length ? `masked: ${r.redacted.join(', ').replace(/_/g, ' ')}` : 'nothing to mask' })]),
+      el('div', { class: 'redacted' }, [withMasks(r.subject), document.createTextNode('\n'), withMasks(r.message)]),
+    ]));
+    out.append(el('div', { class: 'stage' }, [
+      el('h3', { text: 'Triage' }),
+      el('div', { class: 'badges' }, [
+        el('span', { class: `badge q-${r.queue}`, text: LABEL[r.queue] }),
+        el('span', { class: 'meta', text: `${r.team} · respond ${r.sla.toLowerCase()}` }),
+      ]),
+      el('p', { class: 'meta', text: r.reason + (r.decline_meaning ? ` · Code ${r.decline_code}: ${r.decline_meaning}` : '') }),
+    ]));
+    let action;
+    if (r.queue === 'security') {
+      action = el('div', { class: 'alert' }, [
+        el('strong', { text: 'Security alert. Never auto-replied.' }),
+        el('ol', {}, r.checklist.map(c => el('li', { text: c }))),
+        el('div', { class: 'meta', text: 'Handoff note for compliance: ' + r.handoff_note }),
+      ]);
+    } else if (r.auto_reply) {
+      action = el('div', { class: 'reply' }, [el('strong', { text: 'Automatic reply sent' }), el('div', { text: r.auto_reply })]);
+    } else {
+      action = el('div', { class: 'person' }, [el('strong', { text: 'Sent to a person' }),
+        el('div', { text: r.queue === 'review' ? 'The rules were not confident enough to answer automatically.' : 'No safe canned answer, so an agent picks it up.' })]);
+    }
+    out.append(el('div', { class: 'stage' }, [el('h3', { text: 'Route' }), action]));
+  }
+
+  function fill(t, chip) {
+    $('ctype').value = t.customer_type; $('code').value = t.decline_code || '';
+    $('subject').value = t.subject; $('message').value = t.message;
+    document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c === chip)));
+    show(t);
+  }
+
+  T.tickets.forEach(t => {
+    const chip = el('button', { class: 'chip', type: 'button', 'aria-pressed': 'false', text: t.subject });
+    chip.addEventListener('click', () => fill(t, chip));
+    $('chips').append(chip);
+  });
+
+  $('form').addEventListener('submit', e => {
+    e.preventDefault();
+    document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+    show({ ticket_id: 'T-DEMO', channel: 'web', customer_type: $('ctype').value, decline_code: $('code').value.trim() || null,
+           subject: $('subject').value, message: $('message').value });
+  });
+
+  // Table of all samples, plus a count per queue.
+  const counts = {};
+  const tbody = document.querySelector('#table tbody');
+  T.tickets.forEach(t => {
+    const r = run(t);
+    counts[r.queue] = (counts[r.queue] || 0) + 1;
+    tbody.append(el('tr', {}, [
+      el('td', { text: r.ticket_id }),
+      el('td', {}, [withMasks(r.message)]),
+      el('td', {}, [el('span', { class: `badge q-${r.queue}`, text: LABEL[r.queue] })]),
+      el('td', { class: 'meta', text: r.reason }),
+      el('td', { text: r.queue === 'security' ? 'Never' : r.automated ? 'Yes' : 'No, a person' }),
+    ]));
+  });
+  Object.keys(LABEL).forEach(q => counts[q] && $('summary').append(el('span', { class: `badge q-${q}`, text: `${LABEL[q]}: ${counts[q]}` })));
+
+  fill(T.tickets[1], document.querySelectorAll('.chip')[1]);
+})();
+</script>
+</body>
+</html>

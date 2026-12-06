@@ -1,0 +1,7 @@
+{
+  "name": "card-support-triage",
+  "version": "1.0.0",
+  "description": "n8n workflow that triages card-support tickets by risk, masks personal data and explains decline codes in plain English",
+  "scripts": { "test": "node tests/test.js", "build": "node build_workflow.js" },
+  "license": "MIT"
+}
