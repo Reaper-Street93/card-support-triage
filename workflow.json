@@ -1,5 +1,5 @@
 {
-  "name": "Card support triage (Sebastian Barclay)",
+  "name": "Card support triage",
   "nodes": [
     {
       "id": "a1",
@@ -22,7 +22,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "// n8n Code node: \"Sample tickets\": 12 made-up tickets based on common card-support contacts.\nconst tickets = [\n  { ticket_id: 'T-1001', channel: 'phone', customer_type: 'personal', subject: 'Card declined in Spain', message: \"I'm on holiday and my card keeps getting declined at the till.\", decline_code: '51' },\n  { ticket_id: 'T-1002', channel: 'email', customer_type: 'personal', subject: 'Transactions I did not make', message: \"There are 3 payments on card 4929 1234 5678 9012 that I didn't make. Call me on 07911 123456.\", decline_code: null },\n  { ticket_id: 'T-1003', channel: 'email', customer_type: 'business', subject: 'Top up failed', message: 'Our card load failed this morning, code 05.', decline_code: null },\n  { ticket_id: 'T-1004', channel: 'email', customer_type: 'personal', subject: 'Dormancy fee', message: 'Why was I charged a dormancy fee? I never got a warning.', decline_code: null },\n  { ticket_id: 'T-1005', channel: 'chat', customer_type: 'personal', subject: 'New card', message: 'How do I activate my card and set up the app?', decline_code: null },\n  { ticket_id: 'T-1006', channel: 'email', customer_type: 'personal', subject: 'Payment rejected', message: 'My payment was rejected online.', decline_code: '43' },\n  { ticket_id: 'T-1007', channel: 'email', customer_type: 'business', subject: 'Account access', message: 'I think our account has been hacked, the password changed and we are locked out. Email me at finance@example.co.uk', decline_code: null },\n  { ticket_id: 'T-1008', channel: 'email', customer_type: 'personal', subject: 'Card not working', message: 'Card not working at the airport.', decline_code: null },\n  { ticket_id: 'T-1009', channel: 'email', customer_type: 'personal', subject: 'Question', message: 'Hello, quick question about my account please.', decline_code: null },\n  { ticket_id: 'T-1010', channel: 'email', customer_type: 'business', subject: 'Exchange rate', message: 'What exchange rate was applied to our transfer to IBAN GB29 NWBK 6016 1331 9268 19?', decline_code: null },\n  { ticket_id: 'T-1011', channel: 'email', customer_type: 'personal', subject: 'Declined and charged', message: 'My card was declined but I was still charged a fee.', decline_code: '65' },\n  { ticket_id: 'T-1012', channel: 'phone', customer_type: 'personal', subject: 'Expired card', message: 'My card failed when I tried to pay.', decline_code: '54' },\n];\nreturn tickets.map(t => ({ json: t }));\n"
+        "jsCode": "// 12 made-up tickets based on common card-support contacts. No real customer data.\nconst tickets = [\n  { ticket_id: 'T-1001', channel: 'phone', customer_type: 'personal', subject: 'Card declined in Spain', message: \"I'm on holiday and my card keeps getting declined at the till.\", decline_code: '51' },\n  { ticket_id: 'T-1002', channel: 'email', customer_type: 'personal', subject: 'Transactions I did not make', message: \"There are 3 payments on card 4929 1234 5678 9012 that I didn't make. Call me on 07911 123456.\", decline_code: null },\n  { ticket_id: 'T-1003', channel: 'email', customer_type: 'business', subject: 'Top up failed', message: 'Our card load failed this morning, code 05.', decline_code: null },\n  { ticket_id: 'T-1004', channel: 'email', customer_type: 'personal', subject: 'Dormancy fee', message: 'Why was I charged a dormancy fee? I never got a warning.', decline_code: null },\n  { ticket_id: 'T-1005', channel: 'chat', customer_type: 'personal', subject: 'New card', message: 'How do I activate my card and set up the app?', decline_code: null },\n  { ticket_id: 'T-1006', channel: 'email', customer_type: 'personal', subject: 'Payment rejected', message: 'My payment was rejected online.', decline_code: '43' },\n  { ticket_id: 'T-1007', channel: 'email', customer_type: 'business', subject: 'Account access', message: 'I think our account has been hacked, the password changed and we are locked out. Email me at finance@example.co.uk', decline_code: null },\n  { ticket_id: 'T-1008', channel: 'email', customer_type: 'personal', subject: 'Card not working', message: 'Card not working at the airport.', decline_code: null },\n  { ticket_id: 'T-1009', channel: 'email', customer_type: 'personal', subject: 'Question', message: 'Hello, quick question about my account please.', decline_code: null },\n  { ticket_id: 'T-1010', channel: 'email', customer_type: 'business', subject: 'Exchange rate', message: 'What exchange rate was applied to our transfer to IBAN GB29 NWBK 6016 1331 9268 19?', decline_code: null },\n  { ticket_id: 'T-1011', channel: 'email', customer_type: 'personal', subject: 'Declined and charged', message: 'My card was declined but I was still charged a fee.', decline_code: '65' },\n  { ticket_id: 'T-1012', channel: 'phone', customer_type: 'personal', subject: 'Expired card', message: 'My card failed when I tried to pay.', decline_code: '54' },\n];\n\nreturn tickets.map(t => ({ json: t }));\n"
       }
     },
     {
@@ -37,10 +37,10 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "support-ticket",
-        "responseMode": "lastNode",
+        "responseMode": "responseNode",
         "options": {}
       },
-      "webhookId": "support-ticket"
+      "webhookId": "6b1f2c4e-8d3a-4f5b-9c7e-2a1d0e9f8b6c"
     },
     {
       "id": "b2",
@@ -52,7 +52,7 @@
         220
       ],
       "parameters": {
-        "jsCode": "// The webhook wraps the posted JSON in `body`. Accept one ticket or a list.\nconst out = [];\nfor (const item of $input.all()) {\n  const body = item.json.body || item.json;\n  for (const t of Array.isArray(body) ? body : [body]) out.push({ json: t });\n}\nreturn out;\n"
+        "jsCode": "// The webhook wraps the posted JSON in `body`. Accept one ticket or a list of them.\nconst out = [];\nfor (const item of $input.all()) {\n  const body = item.json.body;\n  for (const t of Array.isArray(body) ? body : [body]) {\n    if (!t || typeof t !== 'object' || Array.isArray(t)) {\n      throw new Error('Send a JSON ticket object, or a list of them, with Content-Type: application/json');\n    }\n    out.push({ json: t });\n  }\n}\nreturn out;\n"
       }
     },
     {
@@ -65,7 +65,7 @@
         100
       ],
       "parameters": {
-        "jsCode": "// n8n Code node: \"Redact personal data\" (Run Once for All Items)\n// Data minimisation: mask personal details before anything is logged, alerted or replied to.\nconst RULES = [\n  { kind: 'card_number', re: /\\b(?:\\d[ -]?){12,15}(\\d{4})\\b/g, mask: (m, last4) => `[CARD ****${last4}]` },\n  { kind: 'iban', re: /\\b[A-Z]{2}\\d{2}(?:\\s?[A-Z0-9]{4}){2,7}(?:\\s?[A-Z0-9]{1,3})?\\b/g, mask: () => '[IBAN]' },\n  { kind: 'sort_code', re: /\\b\\d{2}-\\d{2}-\\d{2}\\b/g, mask: () => '[SORT CODE]' },\n  { kind: 'email', re: /[\\w.+-]+@[\\w-]+\\.[\\w.-]+/g, mask: () => '[EMAIL]' },\n  { kind: 'uk_phone', re: /(?:\\+44\\s?|\\b0)7\\d{3}\\s?\\d{6}\\b/g, mask: () => '[PHONE]' },\n  { kind: 'postcode', re: /\\b[A-Z]{1,2}\\d[A-Z\\d]?\\s?\\d[A-Z]{2}\\b/g, mask: () => '[POSTCODE]' },\n];\n\nfunction redact(text) {\n  let out = String(text || '');\n  const found = [];\n  for (const r of RULES) {\n    out = out.replace(r.re, (...args) => { found.push(r.kind); return r.mask(...args); });\n  }\n  return { text: out, redacted: [...new Set(found)] };\n}\n\n// --- n8n entry point ---\n\n  return $input.all().map(item => {\n    const t = item.json;\n    const subject = redact(t.subject);\n    const message = redact(t.message);\n    return { json: {\n      ticket_id: t.ticket_id, channel: t.channel || 'email', customer_type: t.customer_type || 'personal',\n      decline_code: t.decline_code || null,\n      subject: subject.text, message: message.text,\n      redacted: [...new Set([...subject.redacted, ...message.redacted])],\n    } };\n  });\n"
+        "jsCode": "// Data minimisation: mask personal details before anything is logged, alerted or replied to.\n// Order matters: card numbers go first so their digits are never read as a phone number.\nconst RULES = [\n  { kind: 'card_number', re: /\\b(?:\\d[ -]?){12,15}(\\d{4})\\b/g, mask: (m, last4) => `[CARD ****${last4}]` },\n  { kind: 'iban', re: /\\b[A-Z]{2}\\d{2}(?:\\s?[A-Z0-9]{4}){2,7}(?:\\s?[A-Z0-9]{1,3})?\\b/g, mask: () => '[IBAN]' },\n  { kind: 'sort_code', re: /\\b\\d{2}-\\d{2}-\\d{2}\\b/g, mask: () => '[SORT CODE]' },\n  { kind: 'email', re: /[\\w.+-]+@[\\w-]+\\.[\\w.-]+/g, mask: () => '[EMAIL]' },\n  // UK mobiles and landlines: +44 or 0, then 9 or 10 more digits with optional spaces or dashes.\n  { kind: 'phone', re: /(?:\\+44\\s?|\\b0)\\d(?:[ -]?\\d){8,9}\\b/g, mask: () => '[PHONE]' },\n  // Case-insensitive: customers often type postcodes in lower case. Masking too much is safer than too little.\n  { kind: 'postcode', re: /\\b[A-Z]{1,2}\\d[A-Z\\d]?\\s?\\d[A-Z]{2}\\b/gi, mask: () => '[POSTCODE]' },\n];\n\n// Matches the labels above, so a page can highlight what was masked.\nconst MASK_RE = /(\\[(?:CARD \\*{4}\\d{4}|IBAN|SORT CODE|EMAIL|PHONE|POSTCODE)\\])/;\n\nfunction redact(text) {\n  let out = String(text ?? '');\n  const found = new Set();\n  for (const r of RULES) {\n    out = out.replace(r.re, (...args) => { found.add(r.kind); return r.mask(...args); });\n  }\n  return { text: out, redacted: [...found] };\n}\n\n// Keeps only the fields triage needs, with free text masked. Anything else in the\n// payload (names, addresses, account ids) is dropped on purpose.\nfunction redactTicket(t, fallbackId) {\n  const subject = redact(t.subject);\n  const message = redact(t.message);\n  const code = t.decline_code == null ? '' : String(t.decline_code).trim();\n  return {\n    ticket_id: String(t.ticket_id || fallbackId),\n    channel: t.channel || 'email',\n    customer_type: t.customer_type === 'business' ? 'business' : 'personal',\n    decline_code: code || null,\n    subject: subject.text,\n    message: message.text,\n    redacted: [...new Set([...subject.redacted, ...message.redacted])],\n  };\n}\n\nreturn $input.all().map((item, i) => ({ json: redactTicket(item.json, `T-${Date.now()}-${i + 1}`) }));\n"
       }
     },
     {
@@ -78,7 +78,21 @@
         100
       ],
       "parameters": {
-        "jsCode": "// n8n Code node: \"Triage and draft\" (Run Once for All Items)\n// Routes each ticket by risk, explains card decline codes in plain English,\n// and only auto-replies when the rules are confident. Everything else goes to a person.\n\nconst DECLINE_CODES = {\n  '05': { meaning: 'Do not honour: the card issuer declined without giving a reason', fix: 'Check the card is active and try again. If it keeps happening we will look into it with you.' },\n  '14': { meaning: 'Invalid card number', fix: 'Please re-enter the card number carefully, or use the card details shown in the app.' },\n  '41': { meaning: 'Card reported lost', fix: null },   // security\n  '43': { meaning: 'Card reported stolen', fix: null }, // security\n  '51': { meaning: 'Insufficient funds', fix: 'Top up the card or check your balance in the app, then try again.' },\n  '54': { meaning: 'Expired card', fix: 'Use your replacement card, or request a new one in the app.' },\n  '57': { meaning: 'Transaction not permitted for this card', fix: 'Some merchant types are blocked on this card. We can confirm which ones for you.' },\n  '61': { meaning: 'Exceeds the amount limit', fix: 'This payment is above your limit. Try a smaller amount or ask us about your limits.' },\n  '65': { meaning: 'Exceeds the frequency limit, or strong customer authentication needed', fix: 'Approve the payment in the app or enter your PIN, then try again.' },\n  '91': { meaning: 'Card issuer or network unavailable', fix: 'This is temporary. Please wait a few minutes and try again.' },\n};\n\nconst QUEUES = {\n  security: { priority: 'P1', sla: 'Immediately', team: 'Security / compliance' },\n  urgent:   { priority: 'P2', sla: 'Within 1 hour', team: 'Support' },\n  billing:  { priority: 'P3', sla: 'Within 1 working day', team: 'Support' },\n  general:  { priority: 'P4', sla: 'Within 2 working days', team: 'Support' },\n  review:   { priority: 'P3', sla: 'Within 1 working day', team: 'Support (human review)' },\n};\n\nconst SIGNALS = {\n  security: [\"didn't make\", 'did not make', \"don't recognise\", 'do not recognise', 'unauthorised', 'unauthorized', 'hacked', 'compromised', 'fraud', 'scam', 'scammed', 'stolen', 'lost my card', 'someone else', 'not me', 'locked out', 'password changed'],\n  urgent: ['declined', 'decline', 'not working', \"won't work\", 'rejected', 'abroad', 'on holiday', 'at the till', 'failed', 'card load', 'top up failed'],\n  billing: ['dormancy', 'fee', 'charged', 'charge', 'refund', 'exchange rate', 'fx rate'],\n  general: ['how do i', 'how to', 'set up', 'setup', 'activate', 'pin', 'app', 'which currencies', 'open an account', 'statement'],\n};\n\nfunction triage(t) {\n  const text = `${t.subject} ${t.message}`.toLowerCase();\n  const hits = {};\n  // Whole-word matching, so \"app\" does not fire on \"applied\".\n  const has = w => new RegExp(`(^|[^a-z])${w.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')}($|[^a-z])`).test(text);\n  for (const [q, words] of Object.entries(SIGNALS)) hits[q] = words.filter(has);\n  const code = t.decline_code ? String(t.decline_code).padStart(2, '0') : (text.match(/\\bcode\\s*(\\d{2})\\b/) || [])[1] || null;\n  const decline = code ? DECLINE_CODES[code] || null : null;\n\n  let queue, reason;\n  // 1. Security always wins: a missed fraud ticket costs far more than a false alarm.\n  if (hits.security.length || code === '41' || code === '43') {\n    queue = 'security';\n    reason = hits.security.length ? `Security words: ${hits.security.join(', ')}` : `Decline code ${code}: ${decline.meaning}`;\n  } else {\n    const scored = ['urgent', 'billing', 'general'].map(q => [q, hits[q].length]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);\n    // Only automate when the signal is clear. No signal, or more than one kind of problem: a person reads it.\n    if (scored.length === 0) { queue = 'review'; reason = 'No clear signal'; }\n    else if (scored.length > 1) { queue = 'review'; reason = `Mixed signals: ${scored.map(s => s[0]).join(' / ')}`; }\n    else { queue = scored[0][0]; reason = `Matched: ${hits[queue].join(', ')}`; }\n  }\n\n  let auto_reply = null, checklist = null, handoff_note = null;\n  const hello = t.customer_type === 'business' ? 'Hello,' : 'Hi,';\n  if (queue === 'security') {\n    checklist = ['Block the account', 'Cancel the affected cards', 'Contact the customer to confirm activity', 'Raise a suspicious activity report to compliance if confirmed'];\n    handoff_note = `Ticket ${t.ticket_id} (${t.customer_type}) flagged for possible account compromise. ${reason}. Redacted message: \"${t.message}\"`;\n  } else if (queue === 'urgent' && decline && decline.fix) {\n    auto_reply = `${hello} sorry your payment didn't go through. The decline code was ${code} (${decline.meaning.toLowerCase()}). ${decline.fix} If it still fails, reply here and a member of the team will pick it up within the hour.`;\n  } else if (queue === 'urgent') {\n    reason += '; no decline code, so a person investigates';\n  } else if (queue === 'billing' && hits.billing.includes('dormancy')) {\n    auto_reply = `${hello} a dormancy fee applies after 12 months with no activity on the account. Using your card or app resets this. If you think a fee was charged in error, reply and we'll review it within 1 working day.`;\n  } else if (queue === 'general') {\n    auto_reply = `${hello} thanks for getting in touch. Our help centre has step-by-step guides for setup and using the app. If that doesn't answer it, reply and we'll get back to you within 2 working days.`;\n  }\n\n  return { ...t, queue, ...QUEUES[queue], decline_code: code, decline_meaning: decline ? decline.meaning : null,\n           reason, automated: auto_reply !== null, auto_reply, checklist, handoff_note };\n}\n\n// --- n8n entry point ---\n\n  return $input.all().map(item => ({ json: triage(item.json) }));\n"
+        "jsCode": "// Routes each (already redacted) ticket by risk, explains card decline codes in plain\n// English, and only auto-replies when the rules are confident. Everything else goes to a person.\n\nconst DECLINE_CODES = {\n  '05': { label: 'Do not honour', plain: 'the card issuer declined it without giving a reason', fix: 'Check the card is active in the app and try again.' },\n  '14': { label: 'Invalid card number', plain: 'the card number was not recognised', fix: 'Re-enter the card number carefully, or copy it from the app.' },\n  '41': { label: 'Lost card', plain: 'the card has been reported lost', security: true },\n  '43': { label: 'Stolen card', plain: 'the card has been reported stolen', security: true },\n  '51': { label: 'Insufficient funds', plain: 'there was not enough money on the card', fix: 'Top up the card or check your balance in the app, then try again.' },\n  '54': { label: 'Expired card', plain: 'the card has expired', fix: 'Use your replacement card, or order a new one in the app.' },\n  '57': { label: 'Not permitted', plain: 'this type of payment is blocked on the card', fix: 'Reply and we will confirm which payment types the card allows.' },\n  '61': { label: 'Over the amount limit', plain: 'the payment is above the card’s limit', fix: 'Try a smaller amount, or reply and we can check your limits.' },\n  '65': { label: 'Extra check needed', plain: 'the payment needed an extra security check', fix: 'Approve the payment in the app or enter your PIN, then try again.' },\n  '91': { label: 'Issuer unavailable', plain: 'the card issuer could not be reached', fix: 'This is usually temporary, so please try again in a few minutes.' },\n};\n\nconst QUEUES = {\n  security: { priority: 'P1', label: 'Security', sla: 'Immediately', team: 'Security / compliance', next_step: 'Alert the security team and follow the 4-step account protection checklist' },\n  urgent:   { priority: 'P2', label: 'Decline', sla: 'Within 1 hour', team: 'Support', next_step: 'Agent investigates the decline within 1 hour' },\n  billing:  { priority: 'P3', label: 'Billing', sla: 'Within 1 working day', team: 'Support', next_step: 'Agent reviews within 1 working day' },\n  general:  { priority: 'P4', label: 'General', sla: 'Within 2 working days', team: 'Support', next_step: 'Agent replies within 2 working days' },\n  review:   { priority: 'P3', label: 'Human review', sla: 'Within 1 working day', team: 'Support', next_step: 'A person reads it, because the rules were not confident enough to answer' },\n};\n\nconst SIGNALS = {\n  security: [\"didn't make\", 'did not make', \"don't recognise\", 'do not recognise', 'unauthorised', 'unauthorized', 'hacked', 'compromised', 'fraud', 'scam', 'scammed', 'stolen', 'lost my card', 'someone else', 'not me', 'locked out', 'password changed'],\n  urgent: ['declined', 'decline', 'not working', \"won't work\", 'rejected', 'abroad', 'on holiday', 'at the till', 'failed', 'card load', 'top up failed'],\n  billing: ['dormancy', 'fee', 'charged', 'charge', 'refund', 'exchange rate', 'fx rate'],\n  general: ['how do i', 'how to', 'set up', 'setup', 'activate', 'pin', 'app', 'which currencies', 'open an account', 'statement'],\n};\n\n// Whole-word match with an optional plural, built once: \"app\" must not fire on \"applied\", but \"fees\" counts as \"fee\".\nconst escapeRe = s => s.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\nconst PATTERNS = Object.fromEntries(Object.entries(SIGNALS).map(([q, words]) =>\n  [q, words.map(w => ({ w, re: new RegExp(`(?:^|[^a-z])${escapeRe(w)}s?(?![a-z])`) }))]));\n\nconst CHECKLIST = ['Block the account', 'Cancel the affected cards', 'Contact the customer to confirm activity', 'Raise a suspicious activity report to compliance if confirmed'];\n\nfunction triage(t) {\n  // Lower case, and turn phone-keyboard curly quotes into plain ones so \"didn’t\" matches \"didn't\".\n  const text = `${t.subject ?? ''} ${t.message ?? ''}`.toLowerCase().replace(/[‘’]/g, \"'\");\n  const hits = {};\n  for (const [q, list] of Object.entries(PATTERNS)) hits[q] = list.filter(p => p.re.test(text)).map(p => p.w);\n\n  const raw = t.decline_code || (text.match(/\\b(?:code|error)\\s*[:#]?\\s*(\\d{2})\\b/) || [])[1];\n  const code = raw ? String(raw).padStart(2, '0') : null;\n  const decline = code ? DECLINE_CODES[code] : undefined;\n  if (code) hits.urgent.push(`decline code ${code}`); // a decline code is itself a decline signal\n\n  let queue, reason;\n  if (hits.security.length || decline?.security) {\n    // Security always wins: a missed fraud ticket costs far more than a false alarm.\n    queue = 'security';\n    reason = hits.security.length ? `Security words: ${hits.security.join(', ')}` : `Decline code ${code}: ${decline.label}`;\n  } else {\n    // Only automate when the signal is clear. No signal, or more than one kind of problem: a person reads it.\n    const matched = ['urgent', 'billing', 'general'].filter(q => hits[q].length);\n    if (matched.length === 0) { queue = 'review'; reason = 'No clear signal'; }\n    else if (matched.length > 1) { queue = 'review'; reason = `Mixed signals: ${matched.join(' and ')}`; }\n    else { queue = matched[0]; reason = `Matched: ${hits[queue].join(', ')}`; }\n  }\n\n  const hello = t.customer_type === 'business' ? 'Hello,' : 'Hi,';\n  let auto_reply = null;\n  if (queue === 'urgent' && decline?.fix) {\n    auto_reply = `${hello} sorry your payment didn't go through. It was declined with code ${code} (${decline.label}), which means ${decline.plain}. ${decline.fix} If it still doesn't work, reply here and someone from the team will pick it up within the hour.`;\n  } else if (queue === 'urgent') {\n    reason += code ? `; code ${code} is not in the lookup table, so a person investigates` : '; no decline code, so a person investigates';\n  } else if (queue === 'billing' && hits.billing.includes('dormancy')) {\n    auto_reply = `${hello} a dormancy fee applies after 12 months with no activity on the account, and using your card or app resets the clock. If you think a fee was charged in error, reply and we'll review it within 1 working day.`;\n  } else if (queue === 'general') {\n    auto_reply = `${hello} thanks for getting in touch. Our help centre has step-by-step guides for setting up and using the app. If that doesn't answer it, reply and we'll get back to you within 2 working days.`;\n  }\n\n  const security = queue === 'security';\n  return {\n    ...t, queue, ...QUEUES[queue], decline_code: code, decline_label: decline?.label ?? null, reason,\n    automated: auto_reply !== null, auto_reply,\n    action: auto_reply ? 'Send the automatic reply and keep the ticket open' : QUEUES[queue].next_step,\n    checklist: security ? CHECKLIST : null,\n    handoff_note: security ? `Ticket ${t.ticket_id} (${t.customer_type}) flagged for possible account compromise. ${reason}. Redacted message: \"${t.message}\"` : null,\n  };\n}\n\nreturn $input.all().map(item => ({ json: triage(item.json) }));\n"
+      }
+    },
+    {
+      "id": "c3",
+      "name": "Reply to webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        900,
+        -120
+      ],
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
       }
     },
     {
@@ -210,123 +224,68 @@
     },
     {
       "id": "e1",
-      "name": "P1 Security alert",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "name": "P1 Security queue",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
       "position": [
         1180,
         -260
       ],
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "e10",
-              "name": "action",
-              "value": "Alert security now: follow the 4-step account protection checklist. Never auto-reply.",
-              "type": "string"
-            }
-          ]
-        },
-        "includeOtherFields": true,
-        "options": {}
-      }
+      "parameters": {},
+      "notes": "Plug in a Slack alert",
+      "notesInFlow": true
     },
     {
       "id": "e2",
-      "name": "P2 Decline reply",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "name": "P2 Decline queue",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
       "position": [
         1180,
         -80
       ],
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "e20",
-              "name": "action",
-              "value": "={{ $json.automated ? \"Send auto_reply, keep the ticket open for 1 hour\" : \"Agent investigates the decline within 1 hour\" }}",
-              "type": "string"
-            }
-          ]
-        },
-        "includeOtherFields": true,
-        "options": {}
-      }
+      "parameters": {},
+      "notes": "Plug in helpdesk reply",
+      "notesInFlow": true
     },
     {
       "id": "e3",
-      "name": "P3 Billing",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "name": "P3 Billing queue",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
       "position": [
         1180,
         100
       ],
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "e30",
-              "name": "action",
-              "value": "={{ $json.automated ? \"Send auto_reply\" : \"Agent reviews within 1 working day\" }}",
-              "type": "string"
-            }
-          ]
-        },
-        "includeOtherFields": true,
-        "options": {}
-      }
+      "parameters": {},
+      "notes": "Plug in helpdesk reply",
+      "notesInFlow": true
     },
     {
       "id": "e4",
-      "name": "P4 General reply",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "name": "P4 General queue",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
       "position": [
         1180,
         280
       ],
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "e40",
-              "name": "action",
-              "value": "Send auto_reply",
-              "type": "string"
-            }
-          ]
-        },
-        "includeOtherFields": true,
-        "options": {}
-      }
+      "parameters": {},
+      "notes": "Plug in helpdesk reply",
+      "notesInFlow": true
     },
     {
       "id": "e5",
-      "name": "Human review",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "name": "Human review queue",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
       "position": [
         1180,
         460
       ],
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "e50",
-              "name": "action",
-              "value": "A person reads it: the rules were not confident enough to automate",
-              "type": "string"
-            }
-          ]
-        },
-        "includeOtherFields": true,
-        "options": {}
-      }
+      "parameters": {},
+      "notes": "Assign to an agent",
+      "notesInFlow": true
     }
   ],
   "connections": {
@@ -389,6 +348,11 @@
       "main": [
         [
           {
+            "node": "Reply to webhook",
+            "type": "main",
+            "index": 0
+          },
+          {
             "node": "Route by queue",
             "type": "main",
             "index": 0
@@ -400,35 +364,35 @@
       "main": [
         [
           {
-            "node": "P1 Security alert",
+            "node": "P1 Security queue",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "P2 Decline reply",
+            "node": "P2 Decline queue",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "P3 Billing",
+            "node": "P3 Billing queue",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "P4 General reply",
+            "node": "P4 General queue",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Human review",
+            "node": "Human review queue",
             "type": "main",
             "index": 0
           }
@@ -438,6 +402,5 @@
   },
   "settings": {
     "executionOrder": "v1"
-  },
-  "pinData": {}
+  }
 }

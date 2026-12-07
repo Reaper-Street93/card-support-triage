@@ -1,4 +1,4 @@
-// n8n Code node: "Sample tickets": 12 made-up tickets based on common card-support contacts.
+// 12 made-up tickets based on common card-support contacts. No real customer data.
 const tickets = [
   { ticket_id: 'T-1001', channel: 'phone', customer_type: 'personal', subject: 'Card declined in Spain', message: "I'm on holiday and my card keeps getting declined at the till.", decline_code: '51' },
   { ticket_id: 'T-1002', channel: 'email', customer_type: 'personal', subject: 'Transactions I did not make', message: "There are 3 payments on card 4929 1234 5678 9012 that I didn't make. Call me on 07911 123456.", decline_code: null },
@@ -13,5 +13,4 @@ const tickets = [
   { ticket_id: 'T-1011', channel: 'email', customer_type: 'personal', subject: 'Declined and charged', message: 'My card was declined but I was still charged a fee.', decline_code: '65' },
   { ticket_id: 'T-1012', channel: 'phone', customer_type: 'personal', subject: 'Expired card', message: 'My card failed when I tried to pay.', decline_code: '54' },
 ];
-if (typeof $input !== 'undefined') { return tickets.map(t => ({ json: t })); }
 module.exports = { tickets };

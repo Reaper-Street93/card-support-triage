@@ -1,60 +1,90 @@
-// Builds workflow.json from the tested source files, so n8n runs exactly the code the tests check.
+// Builds workflow.json (for n8n) and docs/triage.js (for the live demo) from src/,
+// so n8n, the demo and the tests all run exactly the same code.
+// Run `npm run build` after changing anything in src/. `npm test` fails if you forget.
 const fs = require('fs');
-const code = f => {
-  let s = fs.readFileSync(`src/${f}`, 'utf8');
-  s = s.replace(/\nmodule\.exports[^\n]*\n?/, '\n');
-  // unwrap the "if (typeof $input ...)" guard so the return runs at top level in n8n
-  s = s.replace(/if \(typeof \$input !== 'undefined'\) \{ ?([\s\S]*?) ?\}\s*$/, '$1\n');
-  return s.trim() + '\n';
-};
-const node = (id, name, type, typeVersion, position, parameters = {}, extra = {}) => ({ id, name, type, typeVersion, position, parameters, ...extra });
-const nodes = [
-  node('a1', 'Run with sample tickets', 'n8n-nodes-base.manualTrigger', 1, [0, 0]),
-  node('a2', 'Sample tickets', 'n8n-nodes-base.code', 2, [220, 0], { jsCode: code('samples.js') }),
-  node('b1', 'New ticket (webhook)', 'n8n-nodes-base.webhook', 2, [0, 220], { httpMethod: 'POST', path: 'support-ticket', responseMode: 'lastNode', options: {} }, { webhookId: 'support-ticket' }),
-  node('b2', 'Read ticket body', 'n8n-nodes-base.code', 2, [220, 220], { jsCode: "// The webhook wraps the posted JSON in `body`. Accept one ticket or a list.\nconst out = [];\nfor (const item of $input.all()) {\n  const body = item.json.body || item.json;\n  for (const t of Array.isArray(body) ? body : [body]) out.push({ json: t });\n}\nreturn out;\n" }),
-  node('c1', 'Redact personal data', 'n8n-nodes-base.code', 2, [460, 100], { jsCode: code('redact.js') }),
-  node('c2', 'Triage and draft', 'n8n-nodes-base.code', 2, [680, 100], { jsCode: code('classify.js') }),
-  node('d1', 'Route by queue', 'n8n-nodes-base.switch', 3, [900, 100], {
-    rules: { values: ['security', 'urgent', 'billing', 'general', 'review'].map(q => ({
-      conditions: { options: { caseSensitive: true, leftValue: '', typeValidation: 'strict' },
-        conditions: [{ leftValue: '={{ $json.queue }}', rightValue: q, operator: { type: 'string', operation: 'equals' } }], combinator: 'and' },
-      renameOutput: true, outputKey: q })) },
-    options: {} }),
+const path = require('path');
+
+// A src file without its `module.exports` line: n8n Code nodes and browsers have no `module`.
+const source = f => fs.readFileSync(path.join(__dirname, 'src', f), 'utf8').replace(/\nmodule\.exports = .*\n?$/, '\n').trim();
+
+// Each Code node runs "once for all items": shared source, then a short entry point.
+const codeNode = (files, entry) => `${files.map(source).join('\n\n')}\n\n${entry}\n`;
+
+const READ_BODY = `// The webhook wraps the posted JSON in \`body\`. Accept one ticket or a list of them.
+const out = [];
+for (const item of $input.all()) {
+  const body = item.json.body;
+  for (const t of Array.isArray(body) ? body : [body]) {
+    if (!t || typeof t !== 'object' || Array.isArray(t)) {
+      throw new Error('Send a JSON ticket object, or a list of them, with Content-Type: application/json');
+    }
+    out.push({ json: t });
+  }
+}
+return out;`;
+
+const node = (id, name, type, typeVersion, position, parameters = {}, extra = {}) =>
+  ({ id, name, type, typeVersion, position, parameters, ...extra });
+
+const QUEUE_NODES = [
+  ['security', 'P1 Security queue', 'Plug in a Slack alert'],
+  ['urgent', 'P2 Decline queue', 'Plug in helpdesk reply'],
+  ['billing', 'P3 Billing queue', 'Plug in helpdesk reply'],
+  ['general', 'P4 General queue', 'Plug in helpdesk reply'],
+  ['review', 'Human review queue', 'Assign to an agent'],
 ];
-const set = (id, name, y, fields) => node(id, name, 'n8n-nodes-base.set', 3.4, [1180, y], {
-  assignments: { assignments: fields.map(([n, v], i) => ({ id: `${id}${i}`, name: n, value: v, type: 'string' })) }, includeOtherFields: true, options: {} });
-nodes.push(
-  set('e1', 'P1 Security alert', -260, [['action', 'Alert security now: follow the 4-step account protection checklist. Never auto-reply.']]),
-  set('e2', 'P2 Decline reply', -80, [['action', '={{ $json.automated ? "Send auto_reply, keep the ticket open for 1 hour" : "Agent investigates the decline within 1 hour" }}']]),
-  set('e3', 'P3 Billing', 100, [['action', '={{ $json.automated ? "Send auto_reply" : "Agent reviews within 1 working day" }}']]),
-  set('e4', 'P4 General reply', 280, [['action', 'Send auto_reply']]),
-  set('e5', 'Human review', 460, [['action', 'A person reads it: the rules were not confident enough to automate']]),
-);
-const conn = (to, i = 0) => ({ node: to, type: 'main', index: i });
-const connections = {
-  'Run with sample tickets': { main: [[conn('Sample tickets')]] },
-  'Sample tickets': { main: [[conn('Redact personal data')]] },
-  'New ticket (webhook)': { main: [[conn('Read ticket body')]] },
-  'Read ticket body': { main: [[conn('Redact personal data')]] },
-  'Redact personal data': { main: [[conn('Triage and draft')]] },
-  'Triage and draft': { main: [[conn('Route by queue')]] },
-  'Route by queue': { main: ['P1 Security alert', 'P2 Decline reply', 'P3 Billing', 'P4 General reply', 'Human review'].map(n => [conn(n)]) },
-};
-const wf = { name: 'Card support triage (Sebastian Barclay)', nodes, connections, settings: { executionOrder: 'v1' }, pinData: {} };
-fs.writeFileSync('workflow.json', JSON.stringify(wf, null, 2));
-console.log('workflow.json written,', nodes.length, 'nodes');
 
-// Browser bundle for the live demo: the same src/ files, minus the n8n entry points.
-const forBrowser = f => fs.readFileSync(`src/${f}`, 'utf8')
-  .replace(/\n(\/\/ --- n8n entry point ---\n)?if \(typeof \$input[\s\S]*$/, '\n').trim();
-const bundle = `// Generated by build_workflow.js from src/. Do not edit by hand.
+function build() {
+  const nodes = [
+    node('a1', 'Run with sample tickets', 'n8n-nodes-base.manualTrigger', 1, [0, 0]),
+    node('a2', 'Sample tickets', 'n8n-nodes-base.code', 2, [220, 0],
+      { jsCode: codeNode(['samples.js'], 'return tickets.map(t => ({ json: t }));') }),
+    node('b1', 'New ticket (webhook)', 'n8n-nodes-base.webhook', 2, [0, 220],
+      { httpMethod: 'POST', path: 'support-ticket', responseMode: 'responseNode', options: {} },
+      { webhookId: '6b1f2c4e-8d3a-4f5b-9c7e-2a1d0e9f8b6c' }),
+    node('b2', 'Read ticket body', 'n8n-nodes-base.code', 2, [220, 220], { jsCode: READ_BODY + '\n' }),
+    node('c1', 'Redact personal data', 'n8n-nodes-base.code', 2, [460, 100],
+      { jsCode: codeNode(['redact.js'], 'return $input.all().map((item, i) => ({ json: redactTicket(item.json, `T-${Date.now()}-${i + 1}`) }));') }),
+    node('c2', 'Triage and draft', 'n8n-nodes-base.code', 2, [680, 100],
+      { jsCode: codeNode(['triage.js'], 'return $input.all().map(item => ({ json: triage(item.json) }));') }),
+    node('c3', 'Reply to webhook', 'n8n-nodes-base.respondToWebhook', 1.1, [900, -120],
+      { respondWith: 'allIncomingItems', options: {} }),
+    node('d1', 'Route by queue', 'n8n-nodes-base.switch', 3, [900, 100], {
+      rules: { values: QUEUE_NODES.map(([q]) => ({
+        conditions: { options: { caseSensitive: true, leftValue: '', typeValidation: 'strict' },
+          conditions: [{ leftValue: '={{ $json.queue }}', rightValue: q, operator: { type: 'string', operation: 'equals' } }], combinator: 'and' },
+        renameOutput: true, outputKey: q })) },
+      options: {} }),
+    ...QUEUE_NODES.map(([, name, note], i) => node(`e${i + 1}`, name, 'n8n-nodes-base.noOp', 1, [1180, -260 + i * 180], {},
+      { notes: note, notesInFlow: true })),
+  ];
+  const to = name => ({ node: name, type: 'main', index: 0 });
+  const connections = {
+    'Run with sample tickets': { main: [[to('Sample tickets')]] },
+    'Sample tickets': { main: [[to('Redact personal data')]] },
+    'New ticket (webhook)': { main: [[to('Read ticket body')]] },
+    'Read ticket body': { main: [[to('Redact personal data')]] },
+    'Redact personal data': { main: [[to('Triage and draft')]] },
+    'Triage and draft': { main: [[to('Reply to webhook'), to('Route by queue')]] },
+    'Route by queue': { main: QUEUE_NODES.map(([, name]) => [to(name)]) },
+  };
+  const workflow = { name: 'Card support triage', nodes, connections, settings: { executionOrder: 'v1' } };
+
+  const bundle = `// Generated by build_workflow.js from src/. Do not edit by hand.
 (function () {
-${['redact.js', 'classify.js', 'samples.js'].map(forBrowser).join('\n\n')}
+${['redact.js', 'triage.js', 'samples.js'].map(source).join('\n\n')}
 
-window.CardTriage = { redact, triage, DECLINE_CODES, QUEUES, tickets };
+window.CardTriage = { redact, redactTicket, MASK_RE, triage, DECLINE_CODES, QUEUES, tickets };
 })();
 `;
-fs.mkdirSync('docs', { recursive: true });
-fs.writeFileSync('docs/triage.js', bundle);
-console.log('docs/triage.js written');
+  return { workflow: JSON.stringify(workflow, null, 2) + '\n', bundle };
+}
+
+if (require.main === module) {
+  const { workflow, bundle } = build();
+  fs.writeFileSync(path.join(__dirname, 'workflow.json'), workflow);
+  fs.writeFileSync(path.join(__dirname, 'docs', 'triage.js'), bundle);
+  console.log('Wrote workflow.json and docs/triage.js');
+}
+
+module.exports = { build };

@@ -111,7 +111,7 @@
 
   <section class="card all canvas" id="canvas" hidden aria-labelledby="canvas-h">
     <h2 id="canvas-h">The workflow in n8n</h2>
-    <img src="workflow.webp" alt="The Card Support Triage workflow in the n8n editor: two triggers feed Redact personal data, then Triage and draft, then a Switch node routing to five queue branches." onerror="this.closest('section').hidden=true" onload="this.closest('section').hidden=false">
+    <img src="workflow.webp" alt="The Card Support Triage workflow in the n8n editor: two triggers feed Redact personal data, then Triage and draft, which replies to the webhook and routes each ticket to one of five queues." onerror="this.closest('section').hidden=true" onload="this.closest('section').hidden=false">
   </section>
 </main>
 
@@ -123,7 +123,7 @@
 <script>
 (function () {
   const T = window.CardTriage;
-  const LABEL = { security: 'P1 · Security', urgent: 'P2 · Decline', billing: 'P3 · Billing', general: 'P4 · General', review: 'Human review' };
+  const badgeText = r => `${r.priority} · ${r.label}`;
   const $ = id => document.getElementById(id);
   const el = (tag, attrs = {}, kids = []) => {
     const n = document.createElement(tag);
@@ -134,15 +134,12 @@
   // Show masked values as highlighted labels. Built with textContent, never innerHTML.
   const withMasks = text => {
     const frag = document.createDocumentFragment();
-    text.split(/(\[(?:CARD \*{4}\d{4}|IBAN|SORT CODE|EMAIL|PHONE|POSTCODE)\])/).forEach((part, i) =>
+    text.split(T.MASK_RE).forEach((part, i) =>
       frag.append(i % 2 ? el('span', { class: 'mask', text: part }) : document.createTextNode(part)));
     return frag;
   };
-  const run = t => {
-    const s = T.redact(t.subject), m = T.redact(t.message);
-    const red = { ...t, subject: s.text, message: m.text, redacted: [...new Set([...s.redacted, ...m.redacted])] };
-    return T.triage(red);
-  };
+  // The same two steps as the n8n workflow: redact, then triage.
+  const run = t => T.triage(T.redactTicket(t, 'T-DEMO'));
 
   function show(t) {
     const r = run(t);
@@ -154,10 +151,10 @@
     out.append(el('div', { class: 'stage' }, [
       el('h3', { text: 'Triage' }),
       el('div', { class: 'badges' }, [
-        el('span', { class: `badge q-${r.queue}`, text: LABEL[r.queue] }),
+        el('span', { class: `badge q-${r.queue}`, text: badgeText(r) }),
         el('span', { class: 'meta', text: `${r.team} · respond ${r.sla.toLowerCase()}` }),
       ]),
-      el('p', { class: 'meta', text: r.reason + (r.decline_meaning ? ` · Code ${r.decline_code}: ${r.decline_meaning}` : '') }),
+      el('p', { class: 'meta', text: r.reason + (r.decline_label ? ` · Code ${r.decline_code}: ${r.decline_label}` : '') }),
     ]));
     let action;
     if (r.queue === 'security') {
@@ -169,8 +166,7 @@
     } else if (r.auto_reply) {
       action = el('div', { class: 'reply' }, [el('strong', { text: 'Automatic reply sent' }), el('div', { text: r.auto_reply })]);
     } else {
-      action = el('div', { class: 'person' }, [el('strong', { text: 'Sent to a person' }),
-        el('div', { text: r.queue === 'review' ? 'The rules were not confident enough to answer automatically.' : 'No safe canned answer, so an agent picks it up.' })]);
+      action = el('div', { class: 'person' }, [el('strong', { text: 'Sent to a person' }), el('div', { text: r.action + '.' })]);
     }
     out.append(el('div', { class: 'stage' }, [el('h3', { text: 'Route' }), action]));
   }
@@ -191,7 +187,7 @@
   $('form').addEventListener('submit', e => {
     e.preventDefault();
     document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
-    show({ ticket_id: 'T-DEMO', channel: 'web', customer_type: $('ctype').value, decline_code: $('code').value.trim() || null,
+    show({ channel: 'web', customer_type: $('ctype').value, decline_code: $('code').value,
            subject: $('subject').value, message: $('message').value });
   });
 
@@ -204,13 +200,14 @@
     tbody.append(el('tr', {}, [
       el('td', { text: r.ticket_id }),
       el('td', {}, [withMasks(r.message)]),
-      el('td', {}, [el('span', { class: `badge q-${r.queue}`, text: LABEL[r.queue] })]),
+      el('td', {}, [el('span', { class: `badge q-${r.queue}`, text: badgeText(r) })]),
       el('td', { class: 'meta', text: r.reason }),
       el('td', { text: r.queue === 'security' ? 'Never' : r.automated ? 'Yes' : 'No, a person' }),
     ]));
   });
-  Object.keys(LABEL).forEach(q => counts[q] && $('summary').append(el('span', { class: `badge q-${q}`, text: `${LABEL[q]}: ${counts[q]}` })));
+  Object.entries(T.QUEUES).forEach(([q, info]) => counts[q] && $('summary').append(el('span', { class: `badge q-${q}`, text: `${badgeText(info)}: ${counts[q]}` })));
 
+  // Open on the fraud example, since that is the case that matters most.
   fill(T.tickets[1], document.querySelectorAll('.chip')[1]);
 })();
 </script>
